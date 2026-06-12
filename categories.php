@@ -1,8 +1,8 @@
 <?php
 require_once 'includes/init.php';
 $pageTitle = 'All Categories';
-$pageDesc  = 'Browse all our gift categories — mugs, frames, keychains, LED lamps, t-shirts, and more.';
-$categories = getCategories(true);
+$pageDesc  = 'Browse all our gift categories — mugs, frames, ID cards, name plates, LED boards and more.';
+$parents   = getCategories(true); // top-level with product counts
 ?>
 <?php include 'components/header.php'; ?>
 
@@ -10,7 +10,7 @@ $categories = getCategories(true);
 <div class="page-hero">
   <div class="container">
     <h1><i class="bi bi-grid-3x3-gap"></i> All Categories</h1>
-    <p><?= count($categories) ?> gift categories — something perfect for every occasion</p>
+    <p><?= count($parents) ?> main categories — something perfect for every occasion</p>
   </div>
 </div>
 
@@ -26,37 +26,41 @@ $categories = getCategories(true);
   </div>
 </div>
 
-<!-- Categories Grid -->
+<!-- Categories -->
 <section class="section">
   <div class="container">
-    <?php if (empty($categories)): ?>
+    <?php if (empty($parents)): ?>
     <div class="empty-state">
       <div class="empty-state-icon"><i class="bi bi-grid-3x3-gap"></i></div>
       <h3>No categories found</h3>
       <p>Categories will appear here once added by admin.</p>
     </div>
     <?php else: ?>
-    <div class="row g-3">
-      <?php foreach ($categories as $cat): ?>
-      <div class="col-6 col-sm-4 col-md-3 col-lg-2-half">
-        <a href="category.php?slug=<?= e($cat['slug']) ?>" class="category-card d-block" style="height:100%">
-          <div class="category-card-img">
-            <img src="<?= e(categoryImage($cat)) ?>" alt="<?= e($cat['name']) ?>" loading="lazy">
-            <div class="category-card-icon" style="color:<?= e($cat['color']??'#7C3AED') ?>">
-              <i class="bi <?= e($cat['icon']??'bi-gift') ?>"></i>
-            </div>
+
+    <?php foreach ($parents as $parent):
+      $children = getCategoryChildren($parent['id'], true);
+      if (empty($children)) continue;
+    ?>
+    <div class="mb-4">
+      <h3 class="mb-3" style="font-size: 1.4rem; font-weight: 800; color: var(--dark); border-left: 4px solid var(--pink); padding-left: 10px; display: flex; align-items: center;">
+        <?= e($parent['name']) ?>
+      </h3>
+      
+      <div class="child-cat-grid">
+        <?php foreach ($children as $child): ?>
+        <a href="category.php?slug=<?= e($child['slug']) ?>" class="cat-child-card">
+          <div class="cat-child-img">
+            <img src="<?= e(categoryImage($child)) ?>" alt="<?= e($child['name']) ?>" loading="lazy">
           </div>
-          <div class="category-card-body">
-            <div class="category-card-name"><?= e($cat['name']) ?></div>
-            <div class="category-card-meta">
-              <span><?= (int)($cat['product_count']??0) ?> products</span>
-              <span class="category-card-view">View <i class="bi bi-arrow-right-short"></i></span>
-            </div>
+          <div class="cat-child-body">
+            <div class="cat-child-name"><?= e($child['name']) ?></div>
           </div>
         </a>
+        <?php endforeach; ?>
       </div>
-      <?php endforeach; ?>
     </div>
+    <?php endforeach; ?>
+
     <?php endif; ?>
   </div>
 </section>
@@ -73,7 +77,23 @@ $categories = getCategories(true);
   </div>
 </section>
 
-<!-- Extra grid CSS for better layout -->
-<style>.col-lg-2-half{flex:0 0 auto;width:20%}@media(max-width:991px){.col-lg-2-half{width:33.33%}}</style>
+<style>
+/* ── Child category grid ───────────────────────────────── */
+.child-cat-grid{display:grid;grid-template-columns:repeat(auto-fill, minmax(160px, 1fr));gap:1rem;align-items:start}
+@media(max-width:576px){.child-cat-grid{grid-template-columns:repeat(2,1fr);gap:0.75rem}}
+
+/* Sub-category cards */
+
+.cat-child-card{display:block;text-decoration:none;border-radius:var(--radius);overflow:hidden;background:#fff;border:1.5px solid #eee;box-shadow:0 1px 4px rgba(0,0,0,.06);transition:all var(--transition)}
+.cat-child-card:hover{transform:translateY(-3px);box-shadow:0 0 0 2px var(--pink),0 6px 16px rgba(255,77,166,.18);border-color:var(--pink)}
+.cat-child-img{position:relative;padding-top:72%;overflow:hidden;background:var(--light-bg)}
+.cat-child-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .4s ease}
+.cat-child-card:hover .cat-child-img img{transform:scale(1.07)}
+.cat-child-body{padding:.6rem .5rem;text-align:center;}
+.cat-child-name{font-size:.95rem;font-weight:700;color:var(--dark);line-height:1.2;margin:0}
+@media(max-width:576px){
+  .cat-child-name{font-size:.85rem}
+}
+</style>
 
 <?php include 'components/footer.php'; ?>

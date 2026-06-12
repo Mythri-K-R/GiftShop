@@ -4,7 +4,7 @@ $pageTitle = getSetting('shop_name','Ratna Graphix') . ' — ' . getSetting('sho
 $pageDesc  = getSetting('meta_description','');
 
 $banners      = getActiveBanners();
-$categories   = getCategories(true);
+$categories   = dbRows("SELECT * FROM categories WHERE parent_id IS NOT NULL AND is_active = 1 ORDER BY display_order ASC");
 $trending     = getProducts(['trending' => 1], 12);
 $bestSellers  = getProducts(['best_seller' => 1], 12);
 $newArrivals  = getProducts(['new_arrival' => 1], 8);
@@ -90,24 +90,21 @@ $waNumber     = getSetting('shop_whatsapp','919876543210');
       <p class="section-subtitle">Explore our wide range of personalized gift categories</p>
       <div class="divider-grad"></div>
     </div>
-    <div class="row g-3">
-      <?php foreach (array_slice($categories, 0, 10) as $cat): ?>
-      <div class="col-6 col-sm-4 col-md-3 col-lg-2">
-        <a href="category.php?slug=<?= e($cat['slug']) ?>" class="category-card d-block">
-          <div class="category-card-img">
-            <img src="<?= e(categoryImage($cat)) ?>" alt="<?= e($cat['name']) ?>" loading="lazy">
-            <div class="category-card-icon" style="color:<?= e($cat['color']??'#7C3AED') ?>">
-              <i class="bi <?= e($cat['icon']??'bi-gift') ?>"></i>
-            </div>
-          </div>
-          <div class="category-card-body">
-            <div class="category-card-name"><?= e($cat['name']) ?></div>
-            <div class="category-card-count"><?= (int)($cat['product_count']??0) ?> products</div>
-          </div>
-        </a>
-      </div>
+    <div style="display:flex;gap:1rem;overflow-x:auto;padding-bottom:.5rem;padding-top:8px;scrollbar-width:none;-ms-overflow-style:none">
+      <?php foreach ($categories as $cat): ?>
+      <a href="category.php?slug=<?= e($cat['slug']) ?>" class="category-card d-block flex-shrink-0" style="width:160px;min-width:160px">
+        <div class="category-card-img">
+          <img src="<?= e(categoryImage($cat)) ?>" alt="<?= e($cat['name']) ?>" loading="lazy">
+        </div>
+        <div class="category-card-body text-center">
+          <div class="category-card-name" style="font-size: .95rem; font-weight: 700; margin: 0; padding: .2rem 0;"><?= e($cat['name']) ?></div>
+        </div>
+      </a>
       <?php endforeach; ?>
     </div>
+    <style>
+      div[style*="overflow-x:auto"]::-webkit-scrollbar { display: none; }
+    </style>
     <div class="text-center mt-4">
       <a href="categories.php" class="btn-outline-pink"><i class="bi bi-grid"></i> All Categories</a>
     </div>

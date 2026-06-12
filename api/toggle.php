@@ -11,10 +11,13 @@ $active = isset($data['active']) ? (int)(bool)$data['active'] : (int)isset($_POS
 if (!$id || !$type) { echo json_encode(['ok'=>false,'error'=>'Missing params']); exit; }
 
 $allowed = [
-    'product'  => ['table'=>'products',    'col'=>'is_active'],
-    'category' => ['table'=>'categories',  'col'=>'is_active'],
-    'banner'   => ['table'=>'banners',     'col'=>'is_active'],
-    'review'   => ['table'=>'reviews',     'col'=>'is_active'],
+    'product'            => ['table'=>'products',    'col'=>'is_active'],
+    'product_trending'   => ['table'=>'products',    'col'=>'is_trending'],
+    'product_bestseller' => ['table'=>'products',    'col'=>'is_best_seller'],
+    'product_new'        => ['table'=>'products',    'col'=>'is_new_arrival'],
+    'category'           => ['table'=>'categories',  'col'=>'is_active'],
+    'banner'             => ['table'=>'banners',     'col'=>'is_active'],
+    'review'             => ['table'=>'reviews',     'col'=>'is_active'],
 ];
 
 if (!isset($allowed[$type])) { echo json_encode(['ok'=>false,'error'=>'Unknown type']); exit; }

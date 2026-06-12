@@ -49,9 +49,24 @@ function getProducts(array $filters = [], int $limit = PRODUCTS_PER_PAGE, int $o
     $where = ['p.is_active = 1', 'c.is_active = 1'];
     $params = [];
 
-    if (!empty($filters['category_id'])) {
+    if (!empty($filters['parent_category_id']) && _hasParentId()) {
+        $subIds = array_column(
+            dbRows("SELECT id FROM categories WHERE parent_id = ? AND is_active = 1", [(int)$filters['parent_category_id']]),
+            'id'
+        );
+        if ($subIds) {
+            $where[] = 'p.category_id IN (' . implode(',', array_fill(0, count($subIds), '?')) . ')';
+            $params  = array_merge($params, $subIds);
+        } else {
+            $where[] = '1=0';
+        }
+    } elseif (!empty($filters['category_id'])) {
         $where[] = 'p.category_id = ?';
         $params[] = (int) $filters['category_id'];
+    } elseif (!empty($filters['parent_category_id'])) {
+        // Migration not run yet — treat parent_category_id as category_id fallback
+        $where[] = 'p.category_id = ?';
+        $params[] = (int) $filters['parent_category_id'];
     }
     if (!empty($filters['category_slug'])) {
         $where[] = 'c.slug = ?';
@@ -97,7 +112,22 @@ function countProducts(array $filters = []): int {
     $where = ['p.is_active = 1', 'c.is_active = 1'];
     $params = [];
 
-    if (!empty($filters['category_id'])) { $where[] = 'p.category_id = ?'; $params[] = (int) $filters['category_id']; }
+    if (!empty($filters['parent_category_id']) && _hasParentId()) {
+        $subIds = array_column(
+            dbRows("SELECT id FROM categories WHERE parent_id = ? AND is_active = 1", [(int)$filters['parent_category_id']]),
+            'id'
+        );
+        if ($subIds) {
+            $where[] = 'p.category_id IN (' . implode(',', array_fill(0, count($subIds), '?')) . ')';
+            $params  = array_merge($params, $subIds);
+        } else {
+            $where[] = '1=0';
+        }
+    } elseif (!empty($filters['category_id'])) {
+        $where[] = 'p.category_id = ?'; $params[] = (int) $filters['category_id'];
+    } elseif (!empty($filters['parent_category_id'])) {
+        $where[] = 'p.category_id = ?'; $params[] = (int) $filters['parent_category_id'];
+    }
     if (!empty($filters['category_slug'])) { $where[] = 'c.slug = ?'; $params[] = $filters['category_slug']; }
     if (!empty($filters['q'])) {
         $where[] = '(p.name LIKE ? OR p.code LIKE ? OR p.tags LIKE ? OR c.name LIKE ?)';
@@ -140,16 +170,59 @@ function incrementProductView(int $productId): void {
 }
 
 // ── Category helpers ─────────────────────────────────────
+function _hasParentId(): bool {
+    static $result = null;
+    if ($result === null) {
+        try {
+            db()->query("SELECT parent_id FROM categories LIMIT 1");
+            $result = true;
+        } catch (\Throwable $e) {
+            $result = false;
+        }
+    }
+    return $result;
+}
+
 function getCategories(bool $withCount = false): array {
+    if (!_hasParentId()) {
+        // Migration not run yet — return all categories with basic count
+        if ($withCount) {
+            return dbRows("SELECT c.*, COUNT(p.id) AS product_count
+                           FROM categories c
+                           LEFT JOIN products p ON p.category_id = c.id AND p.is_active = 1
+                           WHERE c.is_active = 1 GROUP BY c.id ORDER BY c.display_order ASC");
+        }
+        return dbRows("SELECT * FROM categories WHERE is_active = 1 ORDER BY display_order ASC");
+    }
+    // Post-migration: return top-level parent categories only
+    if ($withCount) {
+        return dbRows("SELECT c.*,
+                          (SELECT COUNT(p.id) FROM products p
+                           JOIN categories sc ON p.category_id = sc.id
+                           WHERE (sc.parent_id = c.id OR p.category_id = c.id)
+                           AND p.is_active = 1) AS product_count
+                       FROM categories c
+                       WHERE c.is_active = 1 AND c.parent_id IS NULL
+                       ORDER BY c.display_order ASC");
+    }
+    return dbRows("SELECT * FROM categories WHERE is_active = 1 AND parent_id IS NULL ORDER BY display_order ASC");
+}
+function getCategoryChildren(int $parentId, bool $withCount = false): array {
+    if (!_hasParentId()) return [];
     if ($withCount) {
         return dbRows("SELECT c.*, COUNT(p.id) AS product_count
                        FROM categories c
                        LEFT JOIN products p ON p.category_id = c.id AND p.is_active = 1
-                       WHERE c.is_active = 1
-                       GROUP BY c.id
-                       ORDER BY c.display_order ASC");
+                       WHERE c.parent_id = ? AND c.is_active = 1
+                       GROUP BY c.id ORDER BY c.display_order ASC", [$parentId]);
     }
-    return dbRows("SELECT * FROM categories WHERE is_active = 1 ORDER BY display_order ASC");
+    return dbRows("SELECT * FROM categories WHERE parent_id = ? AND is_active = 1 ORDER BY display_order ASC", [$parentId]);
+}
+function getAllCategories(): array {
+    if (!_hasParentId()) {
+        return dbRows("SELECT * FROM categories WHERE is_active = 1 ORDER BY display_order ASC");
+    }
+    return dbRows("SELECT * FROM categories WHERE is_active = 1 ORDER BY parent_id ASC, display_order ASC");
 }
 function getCategory(int $id): ?array {
     return dbRow("SELECT * FROM categories WHERE id = ? AND is_active = 1", [$id]);
@@ -160,10 +233,11 @@ function getCategoryBySlug(string $slug): ?array {
 
 // ── Banner helpers ───────────────────────────────────────
 function getActiveBanners(): array {
+    $today = date('Y-m-d');
     return dbRows("SELECT * FROM banners WHERE is_active = 1
-                   AND (start_date IS NULL OR start_date <= CURDATE())
-                   AND (end_date IS NULL OR end_date >= CURDATE())
-                   ORDER BY display_order ASC");
+                   AND (start_date IS NULL OR start_date <= ?)
+                   AND (end_date IS NULL OR end_date >= ?)
+                   ORDER BY display_order ASC", [$today, $today]);
 }
 
 // ── Review helpers ───────────────────────────────────────

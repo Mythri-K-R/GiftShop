@@ -12,21 +12,7 @@ $discount = (!empty($product['compare_price']) && $product['compare_price'] > $p
     <a href="<?= SITE_URL ?>/product.php?slug=<?= e($product['slug']) ?>">
       <img src="<?= e($img) ?>" alt="<?= e($product['name']) ?>" loading="lazy">
     </a>
-    <!-- Badges -->
-    <div class="product-badges">
-      <?php if ($product['is_trending']): ?>
-        <span class="badge-pill badge-trending"><i class="bi bi-fire"></i> Trending</span>
-      <?php endif; ?>
-      <?php if ($product['is_best_seller']): ?>
-        <span class="badge-pill badge-bestseller"><i class="bi bi-star-fill"></i> Best Seller</span>
-      <?php endif; ?>
-      <?php if ($product['is_new_arrival']): ?>
-        <span class="badge-pill badge-new">New</span>
-      <?php endif; ?>
-      <?php if ($discount >= 10): ?>
-        <span class="badge-pill badge-discount"><?= $discount ?>% OFF</span>
-      <?php endif; ?>
-    </div>
+
     <!-- Hover Actions -->
     <div class="product-actions">
       <button class="product-action-btn"

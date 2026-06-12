@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 require_once __DIR__ . '/../../includes/init.php';
 requireAdmin();
 $adminTitle = 'Reviews';
@@ -16,13 +16,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($id) { dbExec("UPDATE reviews SET is_active = 1 - is_active WHERE id = ?", [$id]); }
     } elseif (isset($_POST['add_review'])) {
         $name    = sanitizeInput($_POST['name']??'');
-        $product = sanitizeInput($_POST['product_name']??'');
+        $product = sanitizeInput($_POST['product']??'');
         $rating  = max(1,min(5,(int)($_POST['rating']??5)));
         $review  = sanitizeInput($_POST['review']??'');
-        $city    = sanitizeInput($_POST['city']??'');
+        $location = sanitizeInput($_POST['location']??'');
         if ($name && $review) {
-            dbInsert("INSERT INTO reviews (customer_name,product_name,rating,review,city,is_active,created_at) VALUES (?,?,?,?,?,1,NOW())",
-                     [$name,$product,$rating,$review,$city]);
+            dbInsert("INSERT INTO reviews (name,product,rating,review,location,is_active,created_at) VALUES (?,?,?,?,?,1,?)",
+                     [$name,$product,$rating,$review,$location,date('Y-m-d H:i:s')]);
             flash('success','Review added.');
         }
     }
@@ -51,8 +51,8 @@ include __DIR__ . '/../includes/header.php';
         <tr>
           <td style="color:#9CA3AF;font-size:.78rem"><?= $r['id'] ?></td>
           <td>
-            <div style="font-weight:600;font-size:.88rem"><?= e($r['customer_name']) ?></div>
-            <?php if ($r['city']): ?><div style="font-size:.76rem;color:#9CA3AF"><i class="bi bi-geo-alt"></i> <?= e($r['city']) ?></div><?php endif; ?>
+            <div style="font-weight:600;font-size:.88rem"><?= e($r['name'] ?? '') ?></div>
+            <?php if (!empty($r['location'])): ?><div style="font-size:.76rem;color:#9CA3AF"><i class="bi bi-geo-alt"></i> <?= e($r['location']) ?></div><?php endif; ?>
           </td>
           <td>
             <div style="color:#F59E0B;font-size:.9rem;letter-spacing:1px">
@@ -60,7 +60,7 @@ include __DIR__ . '/../includes/header.php';
             </div>
           </td>
           <td style="font-size:.82rem;max-width:220px"><?= e(mb_strimwidth($r['review'],0,90,'…')) ?></td>
-          <td style="font-size:.8rem;color:#7C3AED"><?= e($r['product_name']??'—') ?></td>
+          <td style="font-size:.8rem;color:#7C3AED"><?= e($r['product']??'—') ?></td>
           <td style="font-size:.78rem;color:#9CA3AF"><?= date('d M Y', strtotime($r['created_at'])) ?></td>
           <td>
             <form method="post" style="display:inline"><?= csrfField() ?><input type="hidden" name="toggle_id" value="<?= $r['id'] ?>">
@@ -102,9 +102,9 @@ include __DIR__ . '/../includes/header.php';
         <?= csrfField() ?>
         <div class="row g-3">
           <div class="col-md-6"><label class="form-label">Customer Name *</label><input type="text" name="name" class="form-control" required></div>
-          <div class="col-md-6"><label class="form-label">City</label><input type="text" name="city" class="form-control"></div>
+          <div class="col-md-6"><label class="form-label">Location</label><input type="text" name="location" class="form-control"></div>
           <div class="col-md-6"><label class="form-label">Rating</label><select name="rating" class="form-select"><option value="5">★★★★★ (5)</option><option value="4">★★★★☆ (4)</option><option value="3">★★★☆☆ (3)</option><option value="2">★★☆☆☆ (2)</option><option value="1">★☆☆☆☆ (1)</option></select></div>
-          <div class="col-md-6"><label class="form-label">Product Name</label><input type="text" name="product_name" class="form-control"></div>
+          <div class="col-md-6"><label class="form-label">Product Name</label><input type="text" name="product" class="form-control"></div>
           <div class="col-12"><label class="form-label">Review *</label><textarea name="review" class="form-control" rows="3" required></textarea></div>
           <div class="col-12 d-flex gap-2 justify-content-end">
             <button type="button" class="btn btn-secondary btn-sm rounded-pill" data-bs-dismiss="modal">Cancel</button>

@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 require_once __DIR__ . '/../../includes/init.php';
 requireAdmin();
 $id = (int)($_GET['id']??0);
@@ -13,9 +13,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verifyCsrf();
     $name     = sanitizeInput($_POST['name']??'');
     $catId    = (int)($_POST['category_id']??0);
-    $code     = sanitizeInput($_POST['product_code']??'');
+    $code     = sanitizeInput($_POST['code']??'');
     $price    = (float)($_POST['price']??0);
-    $discount = (int)($_POST['discount_percent']??0);
+    $compareP = (float)($_POST['compare_price']??0);
     $desc     = sanitizeInput($_POST['description']??'');
     $features = sanitizeInput($_POST['features']??'');
     $material = sanitizeInput($_POST['material']??'');
@@ -23,19 +23,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $weight   = sanitizeInput($_POST['weight']??'');
     $colors   = sanitizeInput($_POST['colors']??'');
     $sizes    = sanitizeInput($_POST['sizes']??'');
-    $moq      = (int)($_POST['min_order_qty']??1);
-    $stock    = (int)($_POST['stock']??0);
+    $stock    = (int)($_POST['stock_qty']??0);
     $metaT    = sanitizeInput($_POST['meta_title']??'');
     $metaD    = sanitizeInput($_POST['meta_desc']??'');
     $trending = isset($_POST['is_trending'])?1:0;
-    $bestsel  = isset($_POST['is_bestseller'])?1:0;
+    $bestsel  = isset($_POST['is_best_seller'])?1:0;
     $featured = isset($_POST['is_featured'])?1:0;
     $newArr   = isset($_POST['is_new_arrival'])?1:0;
     $corp     = isset($_POST['is_corporate'])?1:0;
     $festival = isset($_POST['is_festival'])?1:0;
     $custom   = isset($_POST['is_customizable'])?1:0;
     $active   = isset($_POST['is_active'])?1:0;
-    $instock  = isset($_POST['in_stock'])?1:0;
 
     if (!$name) { $error = 'Product name is required.'; }
     elseif (!$catId) { $error = 'Please select a category.'; }
@@ -47,7 +45,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($existing) $slug .= '-' . time();
 
         // Handle primary image
-        $imgUrl = $p['image'];
+        $imgUrl = $p['thumbnail'];
         if (!empty($_FILES['image']['name'])) {
             $up = uploadImage($_FILES['image'], PRODUCT_UPLOADS, 'product');
             if ($up) $imgUrl = 'uploads/products/' . $up;
@@ -55,8 +53,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $imgUrl = sanitizeInput($_POST['image_url']);
         }
 
-        dbExec("UPDATE products SET category_id=?,name=?,slug=?,product_code=?,price=?,discount_percent=?,description=?,features=?,material=?,dimensions=?,weight=?,colors=?,sizes=?,min_order_qty=?,stock=?,meta_title=?,meta_desc=?,is_trending=?,is_bestseller=?,is_featured=?,is_new_arrival=?,is_corporate=?,is_festival=?,is_customizable=?,is_active=?,in_stock=?,image=? WHERE id=?",
-               [$catId,$name,$slug,$code,$price,$discount,$desc,$features,$material,$dims,$weight,$colors,$sizes,$moq,$stock,$metaT,$metaD,$trending,$bestsel,$featured,$newArr,$corp,$festival,$custom,$active,$instock,$imgUrl,$id]);
+        dbExec("UPDATE products SET category_id=?,name=?,slug=?,code=?,price=?,compare_price=?,description=?,features=?,material=?,dimensions=?,weight=?,colors=?,sizes=?,stock_qty=?,meta_title=?,meta_desc=?,is_trending=?,is_best_seller=?,is_featured=?,is_new_arrival=?,is_corporate=?,is_festival=?,is_customizable=?,is_active=?,thumbnail=? WHERE id=?",
+               [$catId,$name,$slug,$code,$price,$compareP,$desc,$features,$material,$dims,$weight,$colors,$sizes,$stock,$metaT,$metaD,$trending,$bestsel,$featured,$newArr,$corp,$festival,$custom,$active,$imgUrl,$id]);
 
         // Handle additional images
         if (!empty($_FILES['extra_images']['name'][0])) {
@@ -64,7 +62,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if (!$_FILES['extra_images']['error'][$k] && $tmp) {
                     $fakeFile = ['name'=>$_FILES['extra_images']['name'][$k],'tmp_name'=>$tmp,'error'=>0,'size'=>$_FILES['extra_images']['size'][$k],'type'=>$_FILES['extra_images']['type'][$k]];
                     $up = uploadImage($fakeFile, PRODUCT_UPLOADS, 'product');
-                    if ($up) dbInsert("INSERT INTO product_images (product_id,image,sort_order) VALUES (?,?,0)", [$id,'uploads/products/'.$up]);
+                    if ($up) dbInsert("INSERT INTO product_images (product_id,image_url,sort_order) VALUES (?,?,0)", [$id,'uploads/products/'.$up]);
                 }
             }
         }
@@ -88,9 +86,9 @@ include __DIR__ . '/../includes/header.php';
           <div class="row g-3">
             <div class="col-12"><label class="form-label">Product Name *</label><input type="text" name="name" class="form-control" required value="<?= e($p['name']) ?>"></div>
             <div class="col-md-6"><label class="form-label">Category *</label><select name="category_id" class="form-select" required><?php foreach($categories as $c): ?><option value="<?= $c['id'] ?>" <?= $c['id']==$p['category_id']?'selected':'' ?>><?= e($c['name']) ?></option><?php endforeach; ?></select></div>
-            <div class="col-md-6"><label class="form-label">Product Code / SKU</label><input type="text" name="product_code" class="form-control" value="<?= e($p['product_code']??'') ?>"></div>
+            <div class="col-md-6"><label class="form-label">Product Code / SKU</label><input type="text" name="code" class="form-control" value="<?= e($p['code']??'') ?>"></div>
             <div class="col-md-6"><label class="form-label">Price (₹) *</label><input type="number" name="price" class="form-control" min="0" step="0.01" required value="<?= $p['price'] ?>"></div>
-            <div class="col-md-6"><label class="form-label">Discount %</label><input type="number" name="discount_percent" class="form-control" min="0" max="100" value="<?= $p['discount_percent']??0 ?>"></div>
+            <div class="col-md-6"><label class="form-label">Compare Price (₹)</label><input type="number" name="compare_price" class="form-control" min="0" step="0.01" value="<?= $p['compare_price']??0 ?>"></div>
             <div class="col-12"><label class="form-label">Description</label><textarea name="description" class="form-control" rows="4"><?= e($p['description']??'') ?></textarea></div>
             <div class="col-12"><label class="form-label">Features (pipe-separated: Feature 1|Feature 2)</label><input type="text" name="features" class="form-control" value="<?= e($p['features']??'') ?>"></div>
           </div>
@@ -106,8 +104,7 @@ include __DIR__ . '/../includes/header.php';
             <div class="col-md-4"><label class="form-label">Weight</label><input type="text" name="weight" class="form-control" value="<?= e($p['weight']??'') ?>"></div>
             <div class="col-md-4"><label class="form-label">Colors (comma-separated)</label><input type="text" name="colors" class="form-control" value="<?= e($p['colors']??'') ?>"></div>
             <div class="col-md-4"><label class="form-label">Sizes (comma-separated)</label><input type="text" name="sizes" class="form-control" value="<?= e($p['sizes']??'') ?>"></div>
-            <div class="col-md-2"><label class="form-label">Min Order Qty</label><input type="number" name="min_order_qty" class="form-control" min="1" value="<?= $p['min_order_qty']??1 ?>"></div>
-            <div class="col-md-2"><label class="form-label">Stock</label><input type="number" name="stock" class="form-control" min="0" value="<?= $p['stock']??0 ?>"></div>
+            <div class="col-md-4"><label class="form-label">Stock Qty</label><input type="number" name="stock_qty" class="form-control" min="0" value="<?= $p['stock_qty']??0 ?>"></div>
           </div>
         </div>
       </div>
@@ -128,17 +125,17 @@ include __DIR__ . '/../includes/header.php';
       <div class="admin-card mb-4">
         <div class="admin-card-header"><span class="admin-card-title"><i class="bi bi-image" style="color:#F59E0B"></i> Images</span></div>
         <div class="admin-card-body">
-          <?php if ($p['image']): ?><img src="<?= e($p['image']) ?>" alt="Current" style="width:100%;max-height:180px;object-fit:cover;border-radius:10px;margin-bottom:.75rem"><? endif; ?>
+          <?php if (!empty($p['thumbnail'])): ?><img src="<?= e($p['thumbnail']) ?>" alt="Current" style="width:100%;max-height:180px;object-fit:cover;border-radius:10px;margin-bottom:.75rem"><?php endif; ?>
           <label class="form-label">Replace Main Image</label>
           <input type="file" name="image" class="form-control mb-2" accept="image/*">
           <label class="form-label">Or Image URL</label>
-          <input type="text" name="image_url" class="form-control mb-3" placeholder="https://..." value="<?= e($p['image']) ?>">
+          <input type="text" name="image_url" class="form-control mb-3" placeholder="https://..." value="<?= e($p['thumbnail'] ?? '') ?>">
           <?php if ($images): ?>
           <div style="font-size:.82rem;font-weight:600;margin-bottom:.4rem">Additional Images</div>
           <div class="d-flex flex-wrap gap-1 mb-2">
             <?php foreach($images as $img): ?>
             <div style="position:relative">
-              <img src="<?= e($img['image']) ?>" style="width:56px;height:56px;object-fit:cover;border-radius:6px">
+              <img src="<?= e($img['image_url'] ?? '') ?>" style="width:56px;height:56px;object-fit:cover;border-radius:6px">
               <form method="post" action="../../api/toggle.php" style="position:absolute;top:-6px;right:-6px">
                 <?= csrfField() ?><input type="hidden" name="type" value="product_image"><input type="hidden" name="id" value="<?= $img['id'] ?>">
               </form>
@@ -154,7 +151,7 @@ include __DIR__ . '/../includes/header.php';
       <div class="admin-card mb-4">
         <div class="admin-card-header"><span class="admin-card-title"><i class="bi bi-tags-fill" style="color:#FF4DA6"></i> Flags</span></div>
         <div class="admin-card-body">
-          <?php $flags=[['is_trending','Trending','fire'],['is_bestseller','Best Seller','star-fill'],['is_featured','Featured','bookmark-fill'],['is_new_arrival','New Arrival','lightning-fill'],['is_corporate','Corporate Gift','briefcase-fill'],['is_festival','Festival Special','balloon-fill'],['is_customizable','Customizable','palette-fill'],['is_active','Active','check-circle-fill'],['in_stock','In Stock','box-seam']]; ?>
+          <?php $flags=[['is_trending','Trending','fire'],['is_best_seller','Best Seller','star-fill'],['is_featured','Featured','bookmark-fill'],['is_new_arrival','New Arrival','lightning-fill'],['is_corporate','Corporate Gift','briefcase-fill'],['is_festival','Festival Special','balloon-fill'],['is_customizable','Customizable','palette-fill'],['is_active','Active','check-circle-fill']]; ?>
           <?php foreach($flags as [$key,$label,$icon]): ?>
           <label style="display:flex;align-items:center;gap:.5rem;margin-bottom:.5rem;cursor:pointer;font-size:.85rem">
             <input type="checkbox" name="<?= $key ?>" value="1" <?= ($p[$key]??0)?'checked':'' ?>> <i class="bi bi-<?= $icon ?>"></i> <?= $label ?>

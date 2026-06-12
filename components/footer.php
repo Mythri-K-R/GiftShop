@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 $shopName    = getSetting('shop_name', 'Ratna Graphix');
 $shopPhone   = getSetting('shop_phone', '+91 98765 43210');
 $shopEmail   = getSetting('shop_email', 'ratnagraphix@gmail.com');
@@ -123,6 +123,7 @@ $categories  = getCategories();
     <!-- Footer bottom -->
     <div class="footer-bottom">
       <p class="mb-0">© <?= date('Y') ?> <strong style="color:rgba(255,255,255,.7)"><?= e($shopName) ?></strong>. All rights reserved. | Crafted with ❤️ for premium gifting</p>
+      <p class="mb-0" style="font-size:.78rem;color:rgba(255,255,255,.35);margin-top:.3rem">Created by <a href="https://mitrasoftwares.in/" target="_blank" rel="noopener" style="color:rgba(255,255,255,.5);text-decoration:none;transition:color .2s" onmouseover="this.style.color='#FF4DA6'" onmouseout="this.style.color='rgba(255,255,255,.5)'">Mitra Softwares</a></p>
     </div>
   </div>
 </footer>

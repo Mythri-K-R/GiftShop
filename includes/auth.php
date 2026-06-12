@@ -9,7 +9,7 @@ function adminLogin(string $email, string $password): bool {
         'email' => $admin['email'],
         'role'  => $admin['role'],
     ];
-    dbExec("UPDATE admins SET last_login = NOW() WHERE id = ?", [$admin['id']]);
+    dbExec("UPDATE admins SET last_login = ? WHERE id = ?", [date('Y-m-d H:i:s'), $admin['id']]);
     logActivity('login', 'auth', null, 'Admin logged in');
     return true;
 }

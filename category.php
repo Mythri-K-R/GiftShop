@@ -14,14 +14,22 @@ if (!$cat) {
     exit;
 }
 
-$page    = max(1, (int)($_GET['page'] ?? 1));
-$sort    = sanitizeInput($_GET['sort'] ?? 'latest');
-$q       = sanitizeInput($_GET['q'] ?? '');
-$minPrice = (float)($_GET['min'] ?? 0);
-$maxPrice = (float)($_GET['max'] ?? 0);
+$isParent  = empty($cat['parent_id']);
+$children  = $isParent ? getCategoryChildren($cat['id'], true) : [];
+$parent    = !$isParent && $cat['parent_id'] ? getCategory((int)$cat['parent_id']) : null;
 
-$filters = ['category_id' => $cat['id']];
-if ($q)        $filters['q'] = $q;
+$page      = max(1, (int)($_GET['page'] ?? 1));
+$sort      = sanitizeInput($_GET['sort'] ?? 'latest');
+$q         = sanitizeInput($_GET['q'] ?? '');
+$minPrice  = (float)($_GET['min'] ?? 0);
+$maxPrice  = (float)($_GET['max'] ?? 0);
+
+// Build filters — parent uses all sub-category products
+$filters = $isParent
+    ? ['parent_category_id' => $cat['id']]
+    : ['category_id'        => $cat['id']];
+
+if ($q)        $filters['q']         = $q;
 if ($minPrice) $filters['min_price'] = $minPrice;
 if ($maxPrice) $filters['max_price'] = $maxPrice;
 $filters['sort'] = $sort;
@@ -59,11 +67,37 @@ $pageDesc  = $cat['description'] ?: 'Shop our collection of ' . $cat['name'] . '
       <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="index.php"><i class="bi bi-house"></i> Home</a></li>
         <li class="breadcrumb-item"><a href="categories.php">Categories</a></li>
+        <?php if ($parent): ?>
+        <li class="breadcrumb-item"><a href="category.php?slug=<?= e($parent['slug']) ?>"><?= e($parent['name']) ?></a></li>
+        <?php endif; ?>
         <li class="breadcrumb-item active"><?= e($cat['name']) ?></li>
       </ol>
     </nav>
   </div>
 </div>
+
+<!-- Sub-category strip (parent only) -->
+<?php if ($isParent && !empty($children)): ?>
+<div style="background:#fff;border-bottom:1px solid var(--border);padding:.9rem 0">
+  <div class="container">
+    <div style="display:flex;gap:.65rem;overflow-x:auto;scrollbar-width:none;padding-bottom:2px">
+      <?php foreach ($children as $ch): ?>
+      <a href="category.php?slug=<?= e($ch['slug']) ?>"
+         class="flex-shrink-0 d-flex align-items-center gap-2 text-decoration-none"
+         style="padding:.4rem .85rem;border-radius:50px;background:var(--light-bg);border:1.5px solid var(--border);font-size:.82rem;font-weight:600;color:var(--dark);white-space:nowrap;transition:all .2s"
+         onmouseover="this.style.borderColor='var(--pink)';this.style.color='var(--pink)'"
+         onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--dark)'">
+        <i class="bi <?= e($ch['icon']??'bi-tag') ?>" style="color:<?= e($ch['color']??'#7C3AED') ?>"></i>
+        <?= e($ch['name']) ?>
+        <?php if (!empty($ch['product_count'])): ?>
+        <span style="font-size:.7rem;color:var(--muted);font-weight:400">(<?= (int)$ch['product_count'] ?>)</span>
+        <?php endif; ?>
+      </a>
+      <?php endforeach; ?>
+    </div>
+  </div>
+</div>
+<?php endif; ?>
 
 <section class="section">
   <div class="container">
@@ -77,6 +111,18 @@ $pageDesc  = $cat['description'] ?: 'Shop our collection of ' . $cat['name'] . '
             <input type="hidden" name="slug" value="<?= e($cat['slug']) ?>">
             <input type="hidden" name="sort" value="<?= e($sort) ?>">
 
+            <!-- Sub-category filter (parent only) -->
+            <?php if ($isParent && !empty($children)): ?>
+            <div class="filter-group">
+              <div class="filter-title" style="font-size:.8rem"><i class="bi bi-grid"></i> Sub-Category</div>
+              <?php foreach ($children as $ch): ?>
+              <label class="filter-checkbox">
+                <input type="radio" name="slug" value="<?= e($ch['slug']) ?>"> <?= e($ch['name']) ?>
+              </label>
+              <?php endforeach; ?>
+            </div>
+            <?php endif; ?>
+
             <div class="filter-group">
               <div class="filter-title" style="font-size:.8rem">Search in <?= e($cat['name']) ?></div>
               <div class="input-group input-group-sm">
@@ -89,7 +135,7 @@ $pageDesc  = $cat['description'] ?: 'Shop our collection of ' . $cat['name'] . '
               <div class="filter-title" style="font-size:.8rem"><i class="bi bi-tag"></i> Price Range</div>
               <div class="price-inputs">
                 <input type="number" name="min" placeholder="Min ₹" value="<?= $minPrice ?: '' ?>" min="0">
-                <span style="color:var(--muted)">—</span>
+                <span>—</span>
                 <input type="number" name="max" placeholder="Max ₹" value="<?= $maxPrice ?: '' ?>" min="0">
               </div>
               <button type="submit" class="btn-grad mt-2 w-100" style="padding:.4rem;font-size:.83rem;border-radius:var(--radius-sm);justify-content:center">Apply</button>
@@ -106,14 +152,13 @@ $pageDesc  = $cat['description'] ?: 'Shop our collection of ' . $cat['name'] . '
 
       <!-- Products -->
       <div class="col-lg-9">
-        <!-- Sort bar -->
         <div class="sort-bar">
           <span class="results-count"><strong><?= number_format($total) ?></strong> products in <?= e($cat['name']) ?></span>
           <div class="ms-auto d-flex align-items-center gap-2">
             <label style="font-size:.85rem;color:var(--muted)">Sort:</label>
             <select onchange="window.location.href=this.value" style="border:1.5px solid var(--border);border-radius:var(--radius-sm);padding:.35rem .75rem;font-size:.87rem;outline:none;background:var(--light-bg)">
               <?php
-              $sorts = ['latest' => 'Latest First','oldest' => 'Oldest First','price_asc' => 'Price: Low → High','price_desc' => 'Price: High → Low','popular' => 'Most Popular'];
+              $sorts = ['latest'=>'Latest First','oldest'=>'Oldest First','price_asc'=>'Price: Low → High','price_desc'=>'Price: High → Low','popular'=>'Most Popular'];
               foreach ($sorts as $k => $label):
                 $url = "category.php?slug={$cat['slug']}&sort=$k&page=1" . ($q ? "&q=".urlencode($q) : '');
               ?>
@@ -127,7 +172,7 @@ $pageDesc  = $cat['description'] ?: 'Shop our collection of ' . $cat['name'] . '
         <div class="empty-state">
           <div class="empty-state-icon"><i class="bi bi-bag-x"></i></div>
           <h3>No products found</h3>
-          <p>Try adjusting your search or filters.</p>
+          <p>Try adjusting your filters<?= $isParent ? ' or browse a sub-category above' : '' ?>.</p>
           <a href="category.php?slug=<?= e($cat['slug']) ?>" class="btn-grad mt-3">Clear Filters</a>
         </div>
         <?php else: ?>
@@ -138,7 +183,6 @@ $pageDesc  = $cat['description'] ?: 'Shop our collection of ' . $cat['name'] . '
           </div>
           <?php endforeach; ?>
         </div>
-        <!-- Pagination -->
         <?php if ($total > PRODUCTS_PER_PAGE): ?>
         <div class="mt-4">
           <?= paginate($total, PRODUCTS_PER_PAGE, $page, $pageUrl) ?>

@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 require_once __DIR__ . '/../../includes/init.php';
 requireAdmin();
 $adminTitle = 'Add Category';
@@ -11,6 +11,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $icon  = sanitizeInput($_POST['icon']??'bi-gift');
     $color = sanitizeInput($_POST['color']??'#7C3AED');
     $order = (int)($_POST['display_order']??0);
+    $parentId = !empty($_POST['parent_id']) ? (int)$_POST['parent_id'] : null;
     $active = isset($_POST['is_active']) ? 1 : 0;
 
     if (!$name) { $error = 'Category name is required.'; }
@@ -26,8 +27,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         if (!$imgUrl) $imgUrl = sanitizeInput($_POST['image_url']??'');
 
-        dbInsert("INSERT INTO categories (name,slug,description,image,icon,color,display_order,is_active) VALUES (?,?,?,?,?,?,?,?)",
-                 [$name,$slug,$desc,$imgUrl,$icon,$color,$order,$active]);
+        dbInsert("INSERT INTO categories (name,slug,description,image,icon,color,display_order,is_active,parent_id) VALUES (?,?,?,?,?,?,?,?,?)",
+                 [$name,$slug,$desc,$imgUrl,$icon,$color,$order,$active,$parentId]);
         logActivity('add_category','categories',null,"Added category: $name");
         flash('success',"Category \"$name\" added successfully!");
         redirect(SITE_URL.'/admin/categories/index.php');
@@ -44,9 +45,21 @@ include __DIR__ . '/../includes/header.php';
         <div class="admin-card-body">
           <?php if ($error): ?><div class="alert alert-danger rounded-3 mb-3"><?= e($error) ?></div><?php endif; ?>
           <div class="row g-3">
-            <div class="col-12">
+            <div class="col-md-6">
               <label class="form-label">Category Name <span class="text-danger">*</span></label>
               <input type="text" name="name" class="form-control" placeholder="e.g. Photo Mugs" value="<?= e($_POST['name']??'') ?>" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Parent Category</label>
+              <select name="parent_id" class="form-select">
+                <option value="">None (Top-Level Category)</option>
+                <?php
+                $allCats = dbRows("SELECT * FROM categories WHERE parent_id IS NULL AND is_active = 1 ORDER BY name ASC");
+                $selectedParent = $_POST['parent_id'] ?? $_GET['parent_id'] ?? '';
+                foreach ($allCats as $c): ?>
+                  <option value="<?= $c['id'] ?>" <?= $selectedParent == $c['id'] ? 'selected' : '' ?>><?= e($c['name']) ?></option>
+                <?php endforeach; ?>
+              </select>
             </div>
             <div class="col-12">
               <label class="form-label">Description</label>
@@ -86,7 +99,7 @@ include __DIR__ . '/../includes/header.php';
     <div class="col-lg-4">
       <div class="d-flex gap-2">
         <button type="submit" class="btn-admin btn-primary-admin flex-fill justify-content-center"><i class="bi bi-check-circle-fill"></i> Add Category</button>
-        <a href="index.php" class="btn-admin" style="background:#F3F4F6;color:#374151">Cancel</a>
+        <a href="../products/index.php" class="btn-admin" style="background:#F3F4F6;color:#374151">Cancel</a>
       </div>
     </div>
   </div>

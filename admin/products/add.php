@@ -1,8 +1,8 @@
-﻿<?php
+<?php
 require_once __DIR__ . '/../../includes/init.php';
 requireAdmin();
 $adminTitle = 'Add Product';
-$categories = getCategories();
+$categories = getAllCategories();
 $error = $success = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -90,8 +90,12 @@ include __DIR__ . '/../includes/header.php';
               <label class="form-label">Category <span class="text-danger">*</span></label>
               <select name="category_id" class="form-select" required>
                 <option value="">Select Category</option>
-                <?php foreach ($categories as $c): ?>
-                <option value="<?= $c['id'] ?>" <?= ($_POST['category_id']??'')===$c['id']?'selected':'' ?>><?= e($c['name']) ?></option>
+                <?php 
+                $selectedCat = $_POST['category_id'] ?? $_GET['category_id'] ?? '';
+                foreach ($categories as $c): 
+                  $prefix = $c['parent_id'] ? '-- ' : '';
+                ?>
+                <option value="<?= $c['id'] ?>" <?= $selectedCat == $c['id'] ? 'selected' : '' ?>><?= $prefix ?><?= e($c['name']) ?></option>
                 <?php endforeach; ?>
               </select>
             </div>

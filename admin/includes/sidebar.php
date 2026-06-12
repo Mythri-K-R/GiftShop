@@ -18,11 +18,8 @@ try { $newInquiries = (int) dbRow("SELECT COUNT(*) AS c FROM inquiries WHERE sta
     </a>
 
     <div class="nav-section-label">Catalogue</div>
-    <a href="<?= SITE_URL ?>/admin/products/index.php" class="sidebar-link <?= $currentAdminDir==='products'?'active':'' ?>">
-      <i class="bi bi-bag-heart-fill"></i><span>Products</span>
-    </a>
-    <a href="<?= SITE_URL ?>/admin/categories/index.php" class="sidebar-link <?= $currentAdminDir==='categories'?'active':'' ?>">
-      <i class="bi bi-grid-fill"></i><span>Categories</span>
+    <a href="<?= SITE_URL ?>/admin/products/index.php" class="sidebar-link <?= ($currentAdminDir==='products' || $currentAdminDir==='categories') ?'active':'' ?>">
+      <i class="bi bi-folder2-open"></i><span>Catalogue Explorer</span>
     </a>
     <a href="<?= SITE_URL ?>/admin/banners/index.php" class="sidebar-link <?= $currentAdminDir==='banners'?'active':'' ?>">
       <i class="bi bi-images"></i><span>Banners</span>
@@ -50,6 +47,16 @@ try { $newInquiries = (int) dbRow("SELECT COUNT(*) AS c FROM inquiries WHERE sta
       <i class="bi bi-box-arrow-left"></i><span>Logout</span>
     </a>
   </nav>
+  <div style="padding:1rem 1.25rem;border-top:1px solid rgba(255,255,255,.07);margin-top:auto">
+    <p style="font-size:.68rem;color:rgba(255,255,255,.3);margin:0;text-align:center;line-height:1.5">
+      Created by<br>
+      <a href="https://mitrasoftwares.in/" target="_blank" rel="noopener"
+         style="color:rgba(255,255,255,.45);text-decoration:none;font-weight:600;font-size:.72rem;transition:color .2s"
+         onmouseover="this.style.color='#FF4DA6'" onmouseout="this.style.color='rgba(255,255,255,.45)'">
+        Mitra Softwares
+      </a>
+    </p>
+  </div>
 </aside>
 
 <script>
