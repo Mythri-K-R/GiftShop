@@ -34,18 +34,20 @@ $waNumber     = getSetting('shop_whatsapp','919876543210');
     <?php foreach ($banners as $banner): ?>
     <div class="hero-slide">
       <img src="<?= e($banner['image']) ?>" alt="<?= e($banner['title']) ?>" loading="lazy">
-      <div class="hero-overlay" style="background:<?= e($banner['overlay_color']) ?>">
-        <div class="hero-content">
-          <h1><?= e($banner['title']) ?></h1>
+      <div class="hero-overlay">
+        <div class="hero-content" style="background: transparent; max-width: 800px; margin: 0 auto; padding: 2rem;">
+          <h1 style="text-shadow: 0 4px 20px rgba(0,0,0,0.8), 0 1px 8px rgba(0,0,0,0.6); font-weight: 900; letter-spacing: 0.5px;"><?= e($banner['title']) ?></h1>
           <?php if ($banner['subtitle']): ?>
-          <p><?= e($banner['subtitle']) ?></p>
+          <p style="text-shadow: 0 2px 10px rgba(0,0,0,0.8); font-weight: 600; font-size: clamp(1.1rem, 2.5vw, 1.4rem); margin-bottom: 2rem;"><?= e($banner['subtitle']) ?></p>
           <?php endif; ?>
-          <a href="<?= e($banner['button_link']) ?>" class="btn-grad me-2">
-            <?= e($banner['button_text']) ?> <i class="bi bi-arrow-right"></i>
-          </a>
+          <div class="hero-btns" style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
+            <a href="<?= e($banner['button_link']) ?>" class="btn-grad me-2" style="font-size: 1.1rem; padding: 0.8rem 2rem; box-shadow: 0 8px 25px rgba(255, 77, 166, 0.4);">
+              <?= e($banner['button_text']) ?> <i class="bi bi-arrow-right"></i>
+            </a>
           <a href="https://wa.me/<?= e($waNumber) ?>" target="_blank" class="btn-wa">
             <i class="bi bi-whatsapp"></i> WhatsApp
           </a>
+          </div>
         </div>
       </div>
     </div>

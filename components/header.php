@@ -45,6 +45,17 @@ $waNumber    = getSetting('shop_whatsapp', '919876543210');
       <div class="search-dropdown"></div>
     </div>
 
+    <!-- Quick Contact / Support (fills space on large screens) -->
+    <div class="header-support d-none d-xl-flex align-items-center gap-3 ms-4 me-auto">
+      <div style="display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; background: rgba(255, 77, 166, 0.1); color: var(--pink); border-radius: 50%; font-size: 1.2rem;">
+        <i class="bi bi-headset"></i>
+      </div>
+      <div>
+        <div style="font-size: 0.75rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">Call us anytime</div>
+        <a href="tel:+<?= e($waNumber) ?>" style="font-size: 0.95rem; font-weight: 800; color: var(--dark); text-decoration: none; display: block; line-height: 1.2;">+<?= e($waNumber) ?></a>
+      </div>
+    </div>
+
     <!-- Header Actions -->
     <div class="header-actions ms-auto">
       <a href="<?= SITE_URL ?>/products.php" class="header-action-btn d-lg-none" title="Search">

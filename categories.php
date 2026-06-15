@@ -7,10 +7,10 @@ $parents   = getCategories(true); // top-level with product counts
 <?php include 'components/header.php'; ?>
 
 <!-- Page Hero -->
-<div class="page-hero">
-  <div class="container">
-    <h1><i class="bi bi-grid-3x3-gap"></i> All Categories</h1>
-    <p><?= count($parents) ?> main categories — something perfect for every occasion</p>
+<div class="page-hero" style="background: url('assets/img/banner_gifts.png') center/cover no-repeat; padding: 5rem 0; text-align: center; color: #fff;">
+  <div class="container" style="position: relative; z-index: 2;">
+    <h1 style="font-weight: 800; font-size: clamp(2rem, 5vw, 3rem); text-shadow: 0 4px 15px rgba(0,0,0,0.8); margin-bottom: 0.5rem;"><i class="bi bi-grid-3x3-gap"></i> All Categories</h1>
+    <p style="font-size: 1.15rem; font-weight: 600; opacity: 0.95; text-shadow: 0 2px 8px rgba(0,0,0,0.8);"><?= count($parents) ?> main categories — something perfect for every occasion</p>
   </div>
 </div>
 

@@ -127,9 +127,12 @@ function initHeroSlider() {
   function goTo(idx) {
     current = ((idx % total) + total) % total;
     if (track) track.style.transform = `translateX(-${current * 100}%)`;
+    slides.forEach((s, i) => s.classList.toggle('active', i === current));
     dotsWrap && dotsWrap.querySelectorAll('.hero-dot').forEach((d, i) => d.classList.toggle('active', i === current));
     resetTimer();
   }
+
+  goTo(0);
 
   function nextSlide() { goTo(current + 1); }
 
